@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>get-eat 外卖点餐系统</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --text: #1f2329;
+    --muted: #8a8f99;
+    --border: #e8eaed;
+    --brand: #ff5339;
+    --brand-dark: #e0432c;
+    --brand-soft: #fff1ee;
+    --green: #2bb673;
+    --amber: #f5a623;
+    --shadow: 0 2px 12px rgba(0,0,0,.06);
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #15171c;
+      --card: #1e2128;
+      --text: #e8eaed;
+      --muted: #9aa0aa;
+      --border: #2a2e36;
+      --brand: #ff6b54;
+      --brand-dark: #ff5339;
+      --brand-soft: #2a1a16;
+      --shadow: 0 2px 12px rgba(0,0,0,.3);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #15171c; --card: #1e2128; --text: #e8eaed; --muted: #9aa0aa;
+    --border: #2a2e36; --brand: #ff6b54; --brand-dark: #ff5339;
+    --brand-soft: #2a1a16; --shadow: 0 2px 12px rgba(0,0,0,.3);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+  input, textarea, select { font-family: inherit; font-size: 14px; }
+  .container { max-width: 980px; margin: 0 auto; padding: 0 16px; }
+
+  /* Header */
+  header {
+    background: var(--card); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 50;
+  }
+  .header-inner {
+    display: flex; align-items: center; gap: 16px; height: 56px;
+  }
+  .logo { font-size: 20px; font-weight: 800; color: var(--brand); white-space: nowrap; }
+  .logo span { color: var(--text); font-weight: 600; font-size: 15px; margin-left: 4px; }
+  .nav { display: flex; gap: 4px; flex: 1; }
+  .nav button {
+    padding: 8px 14px; border-radius: 8px; font-size: 14px; color: var(--muted);
+    font-weight: 500;
+  }
+  .nav button.active { background: var(--brand-soft); color: var(--brand); }
+  .header-right { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .role-badge { font-size: 12px; padding: 2px 8px; border-radius: 20px; background: var(--brand-soft); color: var(--brand); }
+  .theme-btn { font-size: 18px; padding: 4px; opacity: .7; }
+  .theme-btn:hover { opacity: 1; }
+
+  main { padding: 20px 0 80px; min-height: calc(100vh - 56px); }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Cards & sections */
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+  .section-title { font-size: 17px; font-weight: 700; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .muted { color: var(--muted); }
+  .row { display: flex; gap: 12px; }
+  .between { justify-content: space-between; }
+  .center { align-items: center; }
+  .wrap { flex-wrap: wrap; }
+  .mt-8 { margin-top: 8px; } .mt-16 { margin-top: 16px; } .mt-24 { margin-top: 24px; }
+  .mb-8 { margin-bottom: 8px; } .mb-16 { margin-bottom: 16px; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 9px 16px; border-radius: 8px; font-size: 14px; font-weight: 600;
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+    transition: .15s; white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--brand); color: var(--brand); }
+  .btn-primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .btn-primary:hover { background: var(--brand-dark); color: #fff; border-color: var(--brand-dark); }
+  .btn-ghost { background: transparent; border-color: transparent; }
+  .btn-ghost:hover { background: var(--brand-soft); color: var(--brand); border-color: transparent; }
+  .btn-danger { color: #e5484d; border-color: var(--border); }
+  .btn-danger:hover { background: #fdf0f0; border-color: #e5484d; color: #e5484d; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .btn-danger:hover { background: #2a1818; }
+  }
+  :root[data-theme="dark"] .btn-danger:hover { background: #2a1818; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* Forms */
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+  .input, .textarea, select.input {
+    width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); outline: none; transition: .15s;
+  }
+  .input:focus, .textarea:focus, select.input:focus { border-color: var(--brand); background: var(--card); }
+  .textarea { resize: vertical; min-height: 64px; }
+
+  /* Auth */
+  .auth-wrap { max-width: 380px; margin: 40px auto 0; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; background: var(--card); padding: 4px; border-radius: 10px; }
+  .tabs button { flex: 1; padding: 9px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .tabs button.active { background: var(--brand); color: #fff; }
+  .role-pick { display: flex; gap: 8px; margin-bottom: 12px; }
+  .role-pick label {
+    flex: 1; text-align: center; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+    cursor: pointer; font-size: 14px; transition: .15s;
+  }
+  .role-pick input { display: none; }
+  .role-pick input:checked + span { color: var(--brand); }
+  .role-pick label:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
+
+  /* Merchant grid (customer browse) */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .merchant-card { cursor: pointer; transition: .15s; }
+  .merchant-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.1); }
+  .merchant-card h3 { margin: 0 0 4px; font-size: 16px; }
+  .merchant-card .desc { color: var(--muted); font-size: 13px; min-height: 38px; }
+  .merchant-card .meta { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: var(--muted); }
+
+  /* Menu list (within a merchant) */
+  .menu-item { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .menu-item:last-child { border-bottom: none; }
+  .menu-item .thumb {
+    width: 64px; height: 64px; border-radius: 8px; flex-shrink: 0;
+    background: var(--brand-soft); display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+  }
+  .menu-item .info { flex: 1; min-width: 0; }
+  .menu-item .info h4 { margin: 0 0 4px; font-size: 15px; }
+  .menu-item .info .desc { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .menu-item .price { color: var(--brand); font-weight: 700; font-size: 16px; }
+  .menu-item .cat { font-size: 11px; padding: 1px 7px; border-radius: 4px; background: var(--bg); color: var(--muted); margin-left: 8px; }
+  .qty-control { display: flex; align-items: center; gap: 8px; }
+  .qty-control button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); font-size: 16px; line-height: 1; }
+  .qty-control button:hover { border-color: var(--brand); color: var(--brand); }
+  .qty-control .q { min-width: 20px; text-align: center; font-weight: 600; }
+
+  /* Cart bar */
+  .cart-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; background: var(--card);
+    border-top: 1px solid var(--border); padding: 12px 16px; z-index: 40;
+    box-shadow: 0 -2px 12px rgba(0,0,0,.06);
+  }
+  .cart-bar-inner { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 16px; }
+  .cart-total { font-size: 18px; font-weight: 800; color: var(--brand); }
+  .cart-count { font-size: 12px; color: var(--muted); }
+
+  /* Modal */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 100;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    background: var(--card); border-radius: 14px; padding: 22px; width: 100%;
+    max-width: 440px; max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,.25);
+  }
+  .modal h3 { margin: 0 0 16px; font-size: 17px; }
+  .modal-close { float: right; font-size: 22px; color: var(--muted); line-height: 1; }
+
+  /* Order card */
+  .order-card { margin-bottom: 12px; }
+  .order-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .order-head h4 { margin: 0; font-size: 15px; }
+  .order-id { font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; }
+  .order-items { font-size: 13px; color: var(--muted); margin: 6px 0; }
+  .order-items span { display: inline-block; margin-right: 10px; }
+  .order-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+
+  /* Status pill */
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .st-pending    { background: #fef3e0; color: #c47b00; } .st-pending .dot    { background: #f5a623; }
+  .st-accepted   { background: #e8f1ff; color: #2b6cff; } .st-accepted .dot   { background: #2b6cff; }
+  .st-preparing  { background: #fff4e0; color: #d97706; } .st-preparing .dot  { background: #d97706; }
+  .st-delivering { background: #e0f5ed; color: #1a9d6b; } .st-delivering .dot { background: #1a9d6b; }
+  .st-completed  { background: #eef0f3; color: #5b626c; } .st-completed .dot  { background: #8a8f99; }
+  .st-cancelled  { background: #fdeaea; color: #c0392b; } .st-cancelled .dot  { background: #c0392b; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .st-pending { background:#2a2014; }
+    :root:not([data-theme="light"]) .st-accepted { background:#15243a; }
+    :root:not([data-theme="light"]) .st-preparing { background:#2a2114; }
+    :root:not([data-theme="light"]) .st-delivering { background:#142a22; }
+    :root:not([data-theme="light"]) .st-completed { background:#22262d; }
+    :root:not([data-theme="light"]) .st-cancelled { background:#2a1414; }
+  }
+  :root[data-theme="dark"] .st-pending { background:#2a2014; }
+  :root[data-theme="dark"] .st-accepted { background:#15243a; }
+  :root[data-theme="dark"] .st-preparing { background:#2a2114; }
+  :root[data-theme="dark"] .st-delivering { background:#142a22; }
+  :root[data-theme="dark"] .st-completed { background:#22262d; }
+  :root[data-theme="dark"] .st-cancelled { background:#2a1414; }
+
+  /* Timeline */
+  .timeline { margin: 10px 0; padding-left: 4px; }
+  .tl-step { display: flex; gap: 10px; padding: 4px 0; font-size: 12px; }
+  .tl-step .tl-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--border); margin-top: 4px; flex-shrink: 0; }
+  .tl-step.done .tl-dot { background: var(--green); }
+  .tl-step.current .tl-dot { background: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); }
+  .tl-step .tl-time { color: var(--muted); font-size: 11px; }
+
+  /* Stars */
+  .stars { color: #f5a623; font-size: 16px; letter-spacing: 1px; }
+  .star-input { font-size: 26px; color: var(--border); cursor: pointer; }
+  .star-input.on { color: #f5a623; }
+
+  /* Toast */
+  #toast {
+    position: fixed; top: 70px; left: 50%; transform: translateX(-50%) translateY(-20px);
+    background: #1f2329; color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 14px;
+    z-index: 200; opacity: 0; transition: .25s; pointer-events: none; max-width: 90vw; text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.error { background: #c0392b; }
+  #toast.ok { background: var(--green); }
+
+  .empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+  .empty .big { font-size: 42px; margin-bottom: 10px; }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+  .flash { animation: flash 1s; }
+  @keyframes flash { 0% { background: var(--brand-soft); } 100% { background: var(--card); } }
+
+  .merchant-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  .kbd { font-family: ui-monospace, monospace; font-size: 11px; background: var(--bg); padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border); }
+  table.users { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.users th, table.users td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  table.users th { color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <div class="container header-inner">
+    <div class="logo">🍔 get-eat <span>外卖点餐系统</span></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="header-right" id="header-right"></div>
+  </div>
+</header>
+
+<main class="container" id="main"></main>
+
+<div class="cart-bar" id="cart-bar" style="display:none">
+  <div class="cart-bar-inner">
+    <div style="flex:1">
+      <div class="cart-total" id="cart-total">¥0.00</div>
+      <div class="cart-count" id="cart-count">购物车为空</div>
+    </div>
+    <button class="btn btn-ghost" onclick="clearCart()">清空</button>
+    <button class="btn" onclick="openCartModal()">查看购物车</button>
+    <button class="btn btn-primary" onclick="openCheckout()">去结算</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ============================================================
+// State
+// ============================================================
+const API = '/api';
+let me = null;            // current user
+let cart = null;          // current cart
+let merchants = [];       // merchant list
+let activeMerchant = null;// merchant being viewed (customer)
+let myMenu = [];          // merchant's own menu
+let merchantInfo = null;  // merchant's own profile
+let customerOrders = [];  // customer's orders
+let merchantOrders = [];  // merchant's orders
+let users = [];           // admin user list
+let theme = localStorage.getItem('theme') || 'system';
+
+const EMOJI = ['🍔','🍜','🍕','🍗','🍱','🍲','🥗','🍣','🥘','🌮','🌯','🧆','🍢','🍡','🥟','🍤','🧋','☕','🥤','🍵'];
+
+// ============================================================
+// Utilities
+// ============================================================
+function money(n) { return '¥' + Number(n).toFixed(2); }
+function escapeHTML(s) { return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function shortID(id) { return id ? id.slice(-8) : ''; }
+function fmtTime(ts) {
+  const d = new Date(ts*1000);
+  return d.getMonth()+1+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function toast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'show ' + type;
+  clearTimeout(t._t); t._t = setTimeout(()=> t.className='', 2600);
+}
+async function api(path, opts={}) {
+  const res = await fetch(API+path, {
+    headers: { 'Content-Type': 'application/json', ...(opts.headers||{}) },
+    credentials: 'same-origin',
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  let data = null;
+  try { data = await res.json(); } catch {}
+  if (!res.ok) throw new Error((data && data.error) || ('请求失败 ('+res.status+')'));
+  return data;
+}
+function applyTheme() {
+  if (theme === 'dark') document.documentElement.setAttribute('data-theme','dark');
+  else if (theme === 'light') document.documentElement.setAttribute('data-theme','light');
+  else document.documentElement.removeAttribute('data-theme');
+}
+function statusPill(status) {
+  const labels = {pending:'待接单',accepted:'已接单',preparing:'制作中',delivering:'配送中',completed:'已完成',cancelled:'已取消'};
+  return `<span class="pill st-${status}"><span class="dot"></span>${labels[status]||status}</span>`;
+}
+
+// ============================================================
+// SSE: real-time order updates
+// ============================================================
+let es = null;
+function connectSSE() {
+  if (es) es.close();
+  es = new EventSource(API+'/events');
+  es.onmessage = (e) => {
+    try {
+      const ev = JSON.parse(e.data);
+      handleOrderEvent(ev);
+    } catch {}
+  };
+  es.onerror = () => { es.close(); setTimeout(connectSSE, 3000); };
+}
+function handleOrderEvent(ev) {
+  const mine = me && (ev.user_id === me.id || (me.role==='merchant' && merchantInfo && ev.merchant_id === merchantInfo.id));
+  // Refresh whichever lists are relevant.
+  if (me && me.role === 'customer') {
+    loadCustomerOrders(true).then(()=> {
+      if (mine && (ev.status==='accepted'||ev.status==='preparing'||ev.status==='delivering'||ev.status==='completed')) {
+        toast('订单状态更新：'+({pending:'待接单',accepted:'已接单',preparing:'制作中',delivering:'配送中',completed:'已完成',cancelled:'已取消'}[ev.status]));
+      }
+    });
+  }
+  if (me && me.role === 'merchant') {
+    loadMerchantOrders(true);
+  }
+}
+
+// ============================================================
+// Auth
+// ============================================================
+function renderHeader() {
+  const nav = document.getElementById('nav');
+  const right = document.getElementById('header-right');
+  nav.innerHTML = '';
+  right.innerHTML = '';
+  if (!me) {
+    right.innerHTML = `<span class="muted">未登录</span>`;
+    return;
+  }
+  const items = me.role === 'merchant'
+    ? [['menu','菜单管理'],['orders','实时订单'],['profile','店铺资料'],['users','用户管理']]
+    : [['home','点餐'],['orders','我的订单'],['cart','购物车']];
+  const active = currentView();
+  items.forEach(([k,label]) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    if (k === active) b.classList.add('active');
+    if (k === 'orders' && me.role==='merchant') b.innerHTML = label + ' <span class="live-dot" style="margin-left:4px"></span>';
+    b.onclick = () => navigate(k);
+    nav.appendChild(b);
+  });
+  const themeIcon = theme === 'dark' ? '☀️' : (theme==='light'?'🌗':'🌙');
+  right.innerHTML = `<span class="role-badge">${me.role==='merchant'?'商家':'顾客'}</span>
+    <span>${escapeHTML(me.username)}</span>
+    <button class="theme-btn" title="切换主题" onclick="cycleTheme()">${themeIcon}</button>
+    <button class="btn btn-sm" onclick="logout()">退出</button>`;
+}
+function cycleTheme() {
+  theme = theme === 'system' ? 'light' : (theme === 'light' ? 'dark' : 'system');
+  localStorage.setItem('theme', theme);
+  applyTheme(); renderHeader();
+}
+
+// ============================================================
+// Boot
+// ============================================================
+async function boot() {
+  applyTheme();
+  try {
+    me = await api('/me');
+    connectSSE();
+    if (me.role === 'merchant') {
+      await Promise.all([loadMerchantInfo(), loadMyMenu(), loadMerchantOrders()]);
+      navigate('menu');
+    } else {
+      await Promise.all([loadMerchants(), loadCart(), loadCustomerOrders()]);
+      navigate('home');
+    }
+  } catch {
+    me = null;
+    renderAuth();
+  }
+  renderHeader();
+}
+
+// ============================================================
+// Navigation
+// ============================================================
+let _view = null;
+function currentView() { return _view; }
+function navigate(view) {
+  _view = view;
+  renderHeader();
+  const main = document.getElementById('main');
+  const cartBar = document.getElementById('cart-bar');
+  cartBar.style.display = 'none';
+  if (!me) { renderAuth(); return; }
+  if (me.role === 'merchant') {
+    if (view === 'menu') renderMenuManage();
+    else if (view === 'orders') renderMerchantOrders();
+    else if (view === 'profile') renderMerchantProfile();
+    else if (view === 'users') renderUsers();
+    else navigate('menu');
+  } else {
+    if (view === 'home') renderHome();
+    else if (view === 'orders') renderCustomerOrders();
+    else if (view === 'cart') openCartModal();
+    else if (view === 'merchant') renderMerchant();
+    else navigate('home');
+  }
+}
+
+// ============================================================
+// Auth views
+// ============================================================
+function renderAuth() {
+  document.getElementById('nav').innerHTML = '';
+  document.getElementById('header-right').innerHTML = '';
+  document.getElementById('main').innerHTML = `
+    <div class="auth-wrap card">
+      <div class="tabs">
+        <button id="tab-login" class="active" onclick="switchAuth('login')">登录</button>
+        <button id="tab-register" onclick="switchAuth('register')">注册</button>
+      </div>
+      <div id="auth-body"></div>
+    </div>`;
+  switchAuth('login');
+}
+function switchAuth(mode) {
+  document.getElementById('tab-login').classList.toggle('active', mode==='login');
+  document.getElementById('tab-register').classList.toggle('active', mode==='register');
+  const body = document.getElementById('auth-body');
+  if (mode === 'login') {
+    body.innerHTML = `
+      <div class="field"><label>用户名</label><input class="input" id="li-user" placeholder="customer 或 merchant" value=""></div>
+      <div class="field"><label>密码</label><input class="input" id="li-pass" type="password" placeholder="123456" value=""></div>
+      <button class="btn btn-primary" style="width:100%" onclick="doLogin()">登录</button>
+      <p class="muted mt-16" style="font-size:12px;text-align:center">演示账号：customer / merchant，密码 123456</p>`;
+  } else {
+    body.innerHTML = `
+      <div class="role-pick">
+        <label><input type="radio" name="role" value="customer" checked onchange="toggleRegName()"><span>我是顾客</span></label>
+        <label><input type="radio" name="role" value="merchant" onchange="toggleRegName()"><span>我是商家</span></label>
+      </div>
+      <div class="field"><label>用户名</label><input class="input" id="rg-user" placeholder="字母/数字"></div>
+      <div class="field"><label>密码</label><input class="input" id="rg-pass" type="password" placeholder="至少 6 位"></div>
+      <div class="field" id="rg-name-field" style="display:none"><label>店铺名称</label><input class="input" id="rg-name" placeholder="如：快乐餐厅"></div>
+      <button class="btn btn-primary" style="width:100%" onclick="doRegister()">注册</button>`;
+  }
+}
+function toggleRegName() {
+  const role = document.querySelector('input[name=role]:checked').value;
+  document.getElementById('rg-name-field').style.display = role==='merchant' ? 'block' : 'none';
+}
+async function doLogin() {
+  const username = document.getElementById('li-user').value.trim();
+  const password = document.getElementById('li-pass').value;
+  try {
+    me = await api('/login', {method:'POST', body:{username, password}});
+    toast('登录成功','ok');
+    await boot();
+  } catch(e) { toast(e.message,'error'); }
+}
+async function doRegister() {
+  const username = document.getElementById('rg-user').value.trim();
+  const password = document.getElementById('rg-pass').value;
+  const role = document.querySelector('input[name=role]:checked').value;
+  const name = document.getElementById('rg-name')?.value.trim();
+  try {
+    me = await api('/register', {method:'POST', body:{username, password, role, name}});
+    toast('注册成功','ok');
+    await boot();
+  } catch(e) { toast(e.message,'error'); }
+}
+async function logout() {
+  try { await api('/logout', {method:'POST'}); } catch {}
+  me = null; cart = null; merchants = []; activeMerchant = null;
+  if (es) { es.close(); es = null; }
+  renderAuth();
+  renderHeader();
+}
+
+// ============================================================
+// Customer: home (merchant list)
+// ============================================================
+async function loadMerchants() {
+  merchants = await api('/merchants');
+}
+function renderHome() {
+  const main = document.getElementById('main');
+  const q = '';
+  main.innerHTML = `
+    <div class="row between center mb-16">
+      <h2 class="section-title" style="margin:0">附近餐厅</h2>
+      <div class="row center">
+        <input class="input" id="search" placeholder="搜索餐厅/菜品" style="width:220px" oninput="onSearch()">
+      </div>
+    </div>
+    <div class="grid" id="merchant-grid"></div>`;
+  renderMerchantGrid();
+}
+let searchTimer = null;
+async function onSearch() {
+  clearTimeout(searchTimer);
+  const q = document.getElementById('search').value.trim();
+  searchTimer = setTimeout(async () => {
+    merchants = await api('/merchants'+(q?('?q='+encodeURIComponent(q)):''));
+    renderMerchantGrid();
+  }, 200);
+}
+function renderMerchantGrid() {
+  const grid = document.getElementById('merchant-grid');
+  if (!merchants.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="big">🍽️</div>暂无餐厅</div>`;
+    return;
+  }
+  grid.innerHTML = merchants.map(m => {
+    const count = (m.menu||[]).filter(i=>i.available).length;
+    return `<div class="card merchant-card" onclick="openMerchant('${m.id}')">
+      <div class="thumb" style="width:100%;height:80px;font-size:36px;border-radius:8px;margin-bottom:10px;background:var(--brand-soft);display:flex;align-items:center;justify-content:center">${EMOJI[(m.name.length)%EMOJI.length]}</div>
+      <h3>${escapeHTML(m.name)}</h3>
+      <div class="desc">${escapeHTML(m.description||'暂无介绍')}</div>
+      <div class="meta"><span>📍 ${escapeHTML(m.address||'未知')}</span><span>${count} 道菜</span></div>
+    </div>`;
+  }).join('');
+}
+async function openMerchant(id) {
+  activeMerchant = merchants.find(m=>m.id===id) || await api('/merchants/'+id);
+  navigate('merchant');
+}
+
+// ============================================================
+// Customer: merchant detail (menu)
+// ============================================================
+function renderMerchant() {
+  const m = activeMerchant;
+  if (!m) { navigate('home'); return; }
+  const main = document.getElementById('main');
+  document.getElementById('cart-bar').style.display = '';
+  // group by category
+  const cats = {};
+  (m.menu||[]).forEach(i => { (cats[i.category||'其他'] = cats[i.category||'其他']||[]).push(i); });
+  const catHTML = Object.entries(cats).map(([cat, items]) => `
+    <div class="mt-16">
+      <div class="muted" style="font-size:13px;font-weight:600;margin-bottom:6px">${escapeHTML(cat)}</div>
+      ${items.map(i => menuItemRow(i)).join('')}
+    </div>`).join('');
+  main.innerHTML = `
+    <button class="btn btn-ghost btn-sm mb-8" onclick="navigate('home')">← 返回餐厅列表</button>
+    <div class="card mb-16">
+      <div class="row between center">
+        <div>
+          <h2 style="margin:0 0 4px;font-size:20px">${escapeHTML(m.name)}</h2>
+          <div class="muted" style="font-size:13px">${escapeHTML(m.description||'')}</div>
+          <div class="muted mt-8" style="font-size:12px">📍 ${escapeHTML(m.address||'')} · 📞 ${escapeHTML(m.phone||'')}</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">${catHTML || '<div class="empty"><div class="big">📭</div>暂无菜品</div>'}</div>`;
+  updateCartBar();
+}
+function menuItemRow(i) {
+  const inCart = (cart && cart.items||[]).find(c=>c.menu_item_id===i.id);
+  const qty = inCart ? inCart.quantity : 0;
+  return `<div class="menu-item">
+    <div class="thumb">${EMOJI[(i.name.length)%EMOJI.length]}</div>
+    <div class="info">
+      <h4>${escapeHTML(i.name)} ${i.available?'':`<span class="pill st-cancelled">已下架</span>`}</h4>
+      <div class="desc">${escapeHTML(i.description||'')}</div>
+      <div class="row between center">
+        <div><span class="price">${money(i.price)}</span><span class="cat">${escapeHTML(i.category||'')}</span></div>
+        ${i.available ? (qty>0 ? `
+          <div class="qty-control">
+            <button onclick="changeQty('${i.id}',-1)">−</button>
+            <span class="q">${qty}</span>
+            <button onclick="changeQty('${i.id}',1)">＋</button>
+          </div>` : `<button class="btn btn-primary btn-sm" onclick="addToCart('${i.id}')">加入购物车</button>`)
+          : ''}
+      </div>
+    </div>
+  </div>`;
+}
+async function addToCart(itemId) {
+  try {
+    cart = await api('/cart/items', {method:'POST', body:{menu_item_id:itemId, quantity:1}});
+    toast('已加入购物车','ok');
+    renderMerchant();
+  } catch(e) { toast(e.message,'error'); }
+}
+async function changeQty(itemId, delta) {
+  const line = (cart && cart.items||[]).find(c=>c.menu_item_id===itemId);
+  if (!line && delta>0) return addToCart(itemId);
+  const newQ = (line?line.quantity:0) + delta;
+  try {
+    cart = await api('/cart/update', {method:'POST', body:{menu_item_id:itemId, quantity:newQ}});
+    renderMerchant();
+  } catch(e) { toast(e.message,'error'); }
+}
+async function loadCart() { try { cart = await api('/cart'); } catch { cart = null; } }
+function updateCartBar() {
+  if (!cart || !cart.items || !cart.items.length) {
+    document.getElementById('cart-bar').style.display = 'none';
+    return;
+  }
+  document.getElementById('cart-bar').style.display = '';
+  const total = cart.items.reduce((s,i)=>s+i.price*i.quantity,0);
+  const count = cart.items.reduce((s,i)=>s+i.quantity,0);
+  document.getElementById('cart-total').textContent = money(total);
+  document.getElementById('cart-count').textContent = `共 ${count} 件商品`;
+}
+async function clearCart() {
+  if (!confirm('确定清空购物车吗？')) return;
+  try { cart = await api('/cart/clear',{method:'POST'}); renderMerchant(); } catch(e){toast(e.message,'error');}
+}
+function openCartModal() {
+  if (!cart || !cart.items || !cart.items.length) { toast('购物车为空'); return; }
+  const total = cart.items.reduce((s,i)=>s+i.price*i.quantity,0);
+  showModal(`<h3>购物车</h3>
+    <div>${cart.items.map(i=>`
+      <div class="row between center" style="padding:8px 0;border-bottom:1px solid var(--border)">
+        <div style="flex:1"><div style="font-weight:600">${escapeHTML(i.name)}</div><div class="muted" style="font-size:12px">${money(i.price)} × ${i.quantity}</div></div>
+        <div class="qty-control">
+          <button onclick="cartModalQty('${i.menu_item_id}',-1)">−</button>
+          <span class="q">${i.quantity}</span>
+          <button onclick="cartModalQty('${i.menu_item_id}',1)">＋</button>
+        </div>
+        <div style="width:70px;text-align:right;font-weight:700;color:var(--brand)">${money(i.price*i.quantity)}</div>
+      </div>`).join('')}</div>
+    <div class="row between center mt-16">
+      <span class="muted">合计</span>
+      <span class="cart-total">${money(total)}</span>
+    </div>
+    <div class="row mt-16">
+      <button class="btn" style="flex:1" onclick="clearCart();closeModal()">清空购物车</button>
+      <button class="btn btn-primary" style="flex:1" onclick="closeModal();openCheckout()">去结算</button>
+    </div>`);
+}
+async function cartModalQty(itemId, delta) {
+  const line = cart.items.find(c=>c.menu_item_id===itemId);
+  const newQ = line.quantity + delta;
+  cart = await api('/cart/update', {method:'POST', body:{menu_item_id:itemId, quantity:newQ}});
+  if (!cart.items || !cart.items.length) { closeModal(); renderMerchant(); return; }
+  openCartModal();
+  updateCartBar();
+  // refresh underlying menu qty display
+  if (currentView()==='merchant') renderMerchant();
+}
+function openCheckout() {
+  if (!cart || !cart.items || !cart.items.length) { toast('购物车为空'); return; }
+  const total = cart.items.reduce((s,i)=>s+i.price*i.quantity,0);
+  showModal(`<h3>确认订单</h3>
+    <div class="card" style="background:var(--bg);margin-bottom:12px">
+      ${cart.items.map(i=>`<div class="row between" style="padding:4px 0;font-size:13px">
+        <span>${escapeHTML(i.name)} × ${i.quantity}</span><span class="muted">${money(i.price*i.quantity)}</span></div>`).join('')}
+      <div class="row between mt-8" style="font-weight:700"><span>合计</span><span class="cart-total">${money(total)}</span></div>
+    </div>
+    <div class="field"><label>收货地址 *</label><input class="input" id="ck-addr" placeholder="如：3 号楼 502 室" value="${escapeHTML((me&&me.address)||'')}"></div>
+    <div class="field"><label>联系电话 *</label><input class="input" id="ck-phone" placeholder="手机号" value="${escapeHTML((me&&me.phone)||'')}"></div>
+    <div class="field"><label>备注</label><textarea class="textarea" id="ck-note" placeholder="少辣、不要香菜等"></textarea></div>
+    <button class="btn btn-primary" style="width:100%" onclick="placeOrder()">提交订单 · ${money(total)}</button>`);
+}
+async function placeOrder() {
+  const address = document.getElementById('ck-addr').value.trim();
+  const phone = document.getElementById('ck-phone').value.trim();
+  const note = document.getElementById('ck-note').value.trim();
+  if (!address) { toast('请填写收货地址','error'); return; }
+  if (!phone) { toast('请填写联系电话','error'); return; }
+  try {
+    const order = await api('/orders/create', {method:'POST', body:{address, phone, note}});
+    cart = null;
+    closeModal();
+    toast('下单成功！等待商家接单','ok');
+    await loadCustomerOrders();
+    navigate('orders');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ============================================================
+// Customer: my orders
+// ============================================================
+async function loadCustomerOrders(silent) {
+  try { customerOrders = await api('/orders'); if(!silent) renderCustomerOrders(); }
+  catch(e){ if(!silent) toast(e.message,'error'); }
+}
+function renderCustomerOrders() {
+  const main = document.getElementById('main');
+  if (!customerOrders.length) {
+    main.innerHTML = `<div class="empty"><div class="big">📦</div>还没有订单<br><button class="btn btn-primary mt-16" onclick="navigate('home')">去点餐</button></div>`;
+    return;
+  }
+  main.innerHTML = `<h2 class="section-title">我的订单 <span class="live-dot"></span></h2>` +
+    customerOrders.map(o => orderCard(o, 'customer')).join('');
+}
+function orderCard(o, side) {
+  const total = o.total_price;
+  const itemsStr = o.items.map(i=>`<span>${escapeHTML(i.name)}×${i.quantity}</span>`).join('');
+  const timeline = renderTimeline(o);
+  let actions = '';
+  if (side === 'customer' && o.status === 'completed' && !o.review) {
+    actions = `<button class="btn btn-primary btn-sm" onclick="openReview('${o.id}')">评价订单</button>`;
+  }
+  if (side === 'customer' && o.review) {
+    actions = `<div class="muted" style="font-size:12px">已评价 ${'★'.repeat(o.review.rating)}${'☆'.repeat(5-o.review.rating)} ${escapeHTML(o.review.comment||'')}</div>`;
+  }
+  if (side === 'merchant') {
+    actions = merchantActions(o);
+  }
+  return `<div class="card order-card" id="order-${o.id}">
+    <div class="order-head">
+      <div>
+        <h4>${escapeHTML(o.merchant_name||'餐厅')}</h4>
+        <div class="order-id">#${shortID(o.id)} · ${fmtTime(o.created_at)}</div>
+      </div>
+      ${statusPill(o.status)}
+    </div>
+    <div class="order-items">${itemsStr}</div>
+    <div class="muted" style="font-size:12px">📍 ${escapeHTML(o.address)} · 📞 ${escapeHTML(o.phone)}${o.note?` · 📝 ${escapeHTML(o.note)}`:''}</div>
+    ${timeline}
+    <div class="order-foot">
+      <span class="cart-total">${money(total)}</span>
+      <div class="row">${actions}</div>
+    </div>
+  </div>`;
+}
+function renderTimeline(o) {
+  const order = ['pending','accepted','preparing','delivering','completed'];
+  if (o.status === 'cancelled') {
+    const ev = o.timeline.find(t=>t.status==='cancelled');
+    return `<div class="muted mt-8" style="font-size:12px">❌ 订单已取消${ev?(' · '+fmtTime(ev.at)):''}</div>`;
+  }
+  const doneIdx = order.indexOf(o.status);
+  const labels = {pending:'下单',accepted:'商家接单',preparing:'制作中',delivering:'配送中',completed:'已完成'};
+  const steps = order.map((s,idx) => {
+    const ev = o.timeline.find(t=>t.status===s);
+    const cls = idx < doneIdx ? 'done' : (idx===doneIdx ? 'current' : '');
+    return `<div class="tl-step ${cls}"><div class="tl-dot"></div><div>${labels[s]}${ev?`<div class="tl-time">${fmtTime(ev.at)}</div>`:''}</div></div>`;
+  }).join('');
+  return `<div class="timeline">${steps}</div>`;
+}
+function openReview(orderId) {
+  let rating = 5;
+  const drawStars = () => Array.from({length:5},(_,i)=>`<span class="star-input ${i<rating?'on':''}" onclick="setStar(${i+1})">★</span>`).join('');
+  window.setStar = (n) => { rating = n; document.getElementById('star-row').innerHTML = drawStars(); };
+  showModal(`<h3>评价订单</h3>
+    <div class="field"><label>评分</label><div id="star-row">${drawStars()}</div></div>
+    <div class="field"><label>评价内容</label><textarea class="textarea" id="rv-comment" placeholder="说说这次的用餐体验…"></textarea></div>
+    <button class="btn btn-primary" style="width:100%" onclick="submitReview('${orderId}', rating, document.getElementById('rv-comment').value)">提交评价</button>`);
+}
+async function submitReview(orderId, rating, comment) {
+  try {
+    await api('/orders/'+orderId+'/review', {method:'POST', body:{rating, comment}});
+    toast('评价成功','ok');
+    closeModal();
+    await loadCustomerOrders();
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ============================================================
+// Merchant: menu management (CRUD)
+// ============================================================
+async function loadMyMenu() { myMenu = await api('/menu-items'); }
+function renderMenuManage() {
+  const main = document.getElementById('main');
+  main.innerHTML = `
+    <div class="row between center mb-16">
+      <h2 class="section-title" style="margin:0">菜单管理</h2>
+      <button class="btn btn-primary" onclick="openMenuItem()">+ 新增菜品</button>
+    </div>
+    <div class="card">${myMenu.length ? myMenu.map(i=>`
+      <div class="menu-item">
+        <div class="thumb">${EMOJI[(i.name.length)%EMOJI.length]}</div>
+        <div class="info">
+          <h4>${escapeHTML(i.name)} ${i.available?'':`<span class="pill st-cancelled">已下架</span>`}</h4>
+          <div class="desc">${escapeHTML(i.description||'')} · ${escapeHTML(i.category||'')}</div>
+          <div class="row between center mt-8">
+            <span class="price">${money(i.price)}</span>
+            <div class="row">
+              <button class="btn btn-sm" onclick="toggleAvail('${i.id}', ${!i.available})">${i.available?'下架':'上架'}</button>
+              <button class="btn btn-sm" onclick="openMenuItem('${i.id}')">编辑</button>
+              <button class="btn btn-sm btn-danger" onclick="delMenuItem('${i.id}','${escapeHTML(i.name)}')">删除</button>
+            </div>
+          </div>
+        </div>
+      </div>`).join('') : '<div class="empty"><div class="big">🍳</div>还没有菜品，点击右上角新增</div>'}</div>`;
+}
+function openMenuItem(id) {
+  const item = id ? myMenu.find(i=>i.id===id) : {name:'',description:'',price:'',category:'',available:true};
+  showModal(`<h3>${id?'编辑菜品':'新增菜品'}</h3>
+    <div class="field"><label>名称</label><input class="input" id="mi-name" value="${escapeHTML(item.name)}"></div>
+    <div class="field"><label>描述</label><textarea class="textarea" id="mi-desc">${escapeHTML(item.description)}</textarea></div>
+    <div class="row">
+      <div class="field" style="flex:1"><label>价格 (¥)</label><input class="input" id="mi-price" type="number" step="0.01" value="${item.price}"></div>
+      <div class="field" style="flex:1"><label>分类</label><input class="input" id="mi-cat" value="${escapeHTML(item.category||'')}" placeholder="盖饭/炒菜…"></div>
+    </div>
+    <div class="field"><label><input type="checkbox" id="mi-avail" ${item.available?'checked':''}> 上架销售</label></div>
+    <button class="btn btn-primary" style="width:100%" onclick="saveMenuItem('${id||''}')">保存</button>`);
+}
+async function saveMenuItem(id) {
+  const name = document.getElementById('mi-name').value.trim();
+  const description = document.getElementById('mi-desc').value.trim();
+  const price = parseFloat(document.getElementById('mi-price').value);
+  const category = document.getElementById('mi-cat').value.trim() || '其他';
+  const available = document.getElementById('mi-avail').checked;
+  if (!name) { toast('名称不能为空','error'); return; }
+  if (isNaN(price) || price<0) { toast('价格无效','error'); return; }
+  try {
+    if (id) await api('/menu-items/'+id, {method:'PUT', body:{name,description,price,category,available}});
+    else await api('/menu-items', {method:'POST', body:{name,description,price,category,available}});
+    toast('已保存','ok');
+    closeModal();
+    await loadMyMenu();
+    renderMenuManage();
+  } catch(e) { toast(e.message,'error'); }
+}
+async function toggleAvail(id, available) {
+  const item = myMenu.find(i=>i.id===id);
+  if (!item) return;
+  try {
+    await api('/menu-items/'+id, {method:'PUT', body:{...item, available}});
+    await loadMyMenu(); renderMenuManage();
+  } catch(e){ toast(e.message,'error'); }
+}
+async function delMenuItem(id, name) {
+  if (!confirm('确定删除「'+name+'」吗？')) return;
+  try {
+    await api('/menu-items/'+id, {method:'DELETE'});
+    toast('已删除','ok');
+    await loadMyMenu(); renderMenuManage();
+  } catch(e){ toast(e.message,'error'); }
+}
+
+// ============================================================
+// Merchant: real-time orders
+// ============================================================
+async function loadMerchantInfo() {
+  try { merchantInfo = await api('/my-merchant'); } catch { merchantInfo = null; }
+}
+async function loadMerchantOrders(silent) {
+  try {
+    merchantOrders = await api('/orders/merchant');
+    if(!silent) renderMerchantOrders();
+    else flashNewOrders();
+  } catch(e){ if(!silent) toast(e.message,'error'); }
+}
+function flashNewOrders() {
+  // Re-render without scrolling; flash cards that just changed.
+  const prev = new Set(merchantOrders.map(o=>o.id+o.status+o.updated_at));
+  renderMerchantOrders();
+}
+function renderMerchantOrders() {
+  const main = document.getElementById('main');
+  if (!merchantOrders.length) {
+    main.innerHTML = `<div class="empty"><div class="big">🛎️</div>暂无订单<div class="muted mt-8">新订单会在这里实时出现</div></div>`;
+    return;
+  }
+  // Sort: active first (by created desc), then completed/cancelled.
+  const active = merchantOrders.filter(o=>!['completed','cancelled'].includes(o.status))
+    .sort((a,b)=>b.created_at-a.created_at);
+  const done = merchantOrders.filter(o=>['completed','cancelled'].includes(o.status))
+    .sort((a,b)=>b.created_at-a.created_at);
+  main.innerHTML = `
+    <div class="row between center mb-16">
+      <h2 class="section-title" style="margin:0">实时订单 <span class="live-dot"></span></h2>
+      <div class="muted" style="font-size:12px">待处理 <b style="color:var(--brand)">${active.length}</b> · 共 ${merchantOrders.length}</div>
+    </div>
+    <div>${active.concat(done).map(o=>orderCard(o,'merchant')).join('')}</div>`;
+}
+function merchantActions(o) {
+  const btn = (path,label,cls='') => `<button class="btn btn-sm ${cls}" onclick="orderAction('${o.id}','${path}','${label}')">${label}</button>`;
+  switch(o.status) {
+    case 'pending':    return btn('accept','接单','btn-primary') + btn('cancel','取消');
+    case 'accepted':   return btn('cook','开始制作','btn-primary');
+    case 'preparing':  return btn('deliver','出餐配送','btn-primary');
+    case 'delivering': return btn('complete','确认送达','btn-primary');
+    default: return '';
+  }
+}
+async function orderAction(id, path, label) {
+  try {
+    await api('/orders/'+path+'/'+id, {method:'POST'});
+    toast(label+'成功','ok');
+    await loadMerchantOrders();
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ============================================================
+// Merchant: profile
+// ============================================================
+async function loadMerchantInfoFull() { await loadMerchantInfo(); }
+function renderMerchantProfile() {
+  const m = merchantInfo || {};
+  document.getElementById('main').innerHTML = `
+    <h2 class="section-title">店铺资料</h2>
+    <div class="card" style="max-width:520px">
+      <div class="field"><label>店铺名称</label><input class="input" id="pf-name" value="${escapeHTML(m.name||'')}"></div>
+      <div class="field"><label>店铺介绍</label><textarea class="textarea" id="pf-desc">${escapeHTML(m.description||'')}</textarea></div>
+      <div class="field"><label>地址</label><input class="input" id="pf-addr" value="${escapeHTML(m.address||'')}"></div>
+      <div class="field"><label>电话</label><input class="input" id="pf-phone" value="${escapeHTML(m.phone||'')}"></div>
+      <button class="btn btn-primary" onclick="saveProfile()">保存</button>
+    </div>
+    <div class="card mt-16" style="max-width:520px">
+      <div class="muted" style="font-size:13px;margin-bottom:8px">菜单概览</div>
+      <div>${(m.menu||[]).length} 道菜，其中 ${(m.menu||[]).filter(i=>i.available).length} 道在售</div>
+    </div>`;
+}
+async function saveProfile() {
+  const patch = {
+    name: document.getElementById('pf-name').value.trim(),
+    description: document.getElementById('pf-desc').value.trim(),
+    address: document.getElementById('pf-addr').value.trim(),
+    phone: document.getElementById('pf-phone').value.trim(),
+  };
+  if (!patch.name) { toast('名称不能为空','error'); return; }
+  try {
+    merchantInfo = await api('/my-merchant/update', {method:'POST', body:patch});
+    toast('已保存','ok');
+    renderHeader();
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ============================================================
+// Admin: user management
+// ============================================================
+async function loadUsers() { users = await api('/admin/users'); }
+function renderUsers() {
+  loadUsers().then(()=>{
+    const m = document.getElementById('main');
+    const cust = users.filter(u=>u.role==='customer').length;
+    const merch = users.filter(u=>u.role==='merchant').length;
+    m.innerHTML = `
+      <h2 class="section-title">用户管理</h2>
+      <div class="row mb-16">
+        <div class="card" style="flex:1;text-align:center"><div class="muted" style="font-size:12px">总用户</div><div style="font-size:24px;font-weight:800">${users.length}</div></div>
+        <div class="card" style="flex:1;text-align:center"><div class="muted" style="font-size:12px">顾客</div><div style="font-size:24px;font-weight:800;color:var(--brand)">${cust}</div></div>
+        <div class="card" style="flex:1;text-align:center"><div class="muted" style="font-size:12px">商家</div><div style="font-size:24px;font-weight:800;color:var(--green)">${merch}</div></div>
+      </div>
+      <div class="card">
+        <table class="users"><thead><tr><th>用户名</th><th>角色</th><th>ID</th></tr></thead><tbody>
+        ${users.map(u=>`<tr><td>${escapeHTML(u.username)}</td><td>${u.role==='merchant'?'商家':'顾客'}</td><td class="order-id">${shortID(u.id)}</td></tr>`).join('')}
+        </tbody></table>
+      </div>`;
+  });
+}
+
+// ============================================================
+// Modal helpers
+// ============================================================
+function showModal(html) {
+  document.getElementById('modal').innerHTML = `<span class="modal-close" onclick="closeModal()">×</span>` + html;
+  document.getElementById('overlay').classList.add('show');
+}
+function closeModal() { document.getElementById('overlay').classList.remove('show'); }
+
+// ============================================================
+// Boot
+// ============================================================
+boot();
+</script>
+</body>
+</html>
