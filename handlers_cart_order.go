@@ -37,48 +37,21 @@ func (a *App) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 	if req.Quantity <= 0 {
 		req.Quantity = 1
 	}
-	item, ok := a.store.MenuItem(req.MenuItemID)
-	if !ok {
+	cart, err := a.store.AddCartItem(CartAddInput{
+		UserID: u.ID, MenuItemID: req.MenuItemID, Quantity: req.Quantity,
+	})
+	switch err {
+	case nil:
+		writeJSON(w, http.StatusOK, cart)
+	case errNotFound:
 		writeJSONError(w, http.StatusNotFound, "菜品不存在")
-		return
-	}
-	if !item.Available {
+	case errConflict:
 		writeJSONError(w, http.StatusBadRequest, "该菜品已下架")
-		return
-	}
-	cart, _ := a.store.Cart(u.ID)
-	// Enforce single-merchant cart: a customer can only hold one merchant's items.
-	if cart.ID != "" && cart.MerchantID != item.MerchantID {
-		// Switching stores starts a fresh cart so the next item can be added.
-		cart = Cart{UserID: u.ID, MerchantID: item.MerchantID}
-	}
-	cart.UserID = u.ID
-	cart.MerchantID = item.MerchantID
-	// Merge into existing line or append.
-	merged := false
-	for i, ci := range cart.Items {
-		if ci.MenuItemID == item.ID {
-			cart.Items[i].Quantity += req.Quantity
-			merged = true
-			break
-		}
-	}
-	if !merged {
-		cart.Items = append(cart.Items, CartItem{
-			MenuItemID: item.ID,
-			Name:       item.Name,
-			Price:      item.Price,
-			Quantity:   req.Quantity,
-		})
-	}
-	if cart.ID == "" {
-		cart.ID = newID("cart")
-	}
-	if err := a.store.SaveCart(cart); err != nil {
+	case errCartMerchantMismatch:
+		writeJSONError(w, http.StatusBadRequest, "购物车只能包含同一家商家的商品，请先清空购物车")
+	default:
 		writeJSONError(w, http.StatusInternalServerError, "保存购物车失败")
-		return
 	}
-	writeJSON(w, http.StatusOK, cart)
 }
 
 func (a *App) handleCartUpdate(w http.ResponseWriter, r *http.Request) {

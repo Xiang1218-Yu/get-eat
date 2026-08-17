@@ -5,8 +5,9 @@ import (
 )
 
 var (
-	errNotFound = errors.New("not found")
-	errConflict = errors.New("conflict")
+	errNotFound             = errors.New("not found")
+	errConflict             = errors.New("conflict")
+	errCartMerchantMismatch = errors.New("cart merchant mismatch")
 )
 
 // --- Users ---
@@ -177,6 +178,65 @@ func (s *Store) Cart(userID string) (Cart, bool) {
 		}
 	})
 	return found, found.ID != ""
+}
+
+// AddCartItem validates the current menu item and updates the customer's cart as
+// one persisted write. A cart that already belongs to another merchant is left
+// untouched so a browser retry cannot silently replace an in-progress order.
+func (s *Store) AddCartItem(input CartAddInput) (Cart, error) {
+	return s.withCartWrite(func(db *DB) (Cart, error) {
+		var item MenuItem
+		for _, candidate := range db.MenuItems {
+			if candidate.ID == input.MenuItemID {
+				item = candidate
+				break
+			}
+		}
+		if item.ID == "" {
+			return Cart{}, errNotFound
+		}
+		if !item.Available {
+			return Cart{}, errConflict
+		}
+
+		cartIndex := -1
+		for i := range db.Carts {
+			if db.Carts[i].UserID == input.UserID {
+				cartIndex = i
+				break
+			}
+		}
+		if cartIndex >= 0 && db.Carts[cartIndex].MerchantID != item.MerchantID {
+			return Cart{}, errCartMerchantMismatch
+		}
+
+		cart := Cart{ID: newID("cart"), UserID: input.UserID, MerchantID: item.MerchantID}
+		if cartIndex >= 0 {
+			cart = db.Carts[cartIndex]
+		}
+		merged := false
+		for i := range cart.Items {
+			if cart.Items[i].MenuItemID == item.ID {
+				cart.Items[i].Quantity += input.Quantity
+				cart.Items[i].Name = item.Name
+				cart.Items[i].Price = item.Price
+				merged = true
+				break
+			}
+		}
+		if !merged {
+			cart.Items = append(cart.Items, CartItem{
+				MenuItemID: item.ID, Name: item.Name, Price: item.Price, Quantity: input.Quantity,
+			})
+		}
+		cart.UpdatedAt = now()
+		if cartIndex >= 0 {
+			db.Carts[cartIndex] = cart
+		} else {
+			db.Carts = append(db.Carts, cart)
+		}
+		return cart, nil
+	})
 }
 
 func (s *Store) SaveCart(c Cart) error {

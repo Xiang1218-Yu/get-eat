@@ -58,6 +58,22 @@ func (s *Store) withWrite(fn func(db *DB) error) error {
 	return s.save()
 }
 
+// withCartWrite keeps a cart mutation and its persistence in the same critical
+// section. Returning the committed cart prevents handlers from assembling a
+// response from an unlocked snapshot.
+func (s *Store) withCartWrite(fn func(db *DB) (Cart, error)) (Cart, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cart, err := fn(&s.db)
+	if err != nil {
+		return Cart{}, err
+	}
+	if err := s.save(); err != nil {
+		return Cart{}, err
+	}
+	return cart, nil
+}
+
 // withRead runs fn under a read lock.
 func (s *Store) withRead(fn func(db *DB)) {
 	s.mu.RLock()

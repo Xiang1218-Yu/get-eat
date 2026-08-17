@@ -60,6 +60,15 @@ type Cart struct {
 	UpdatedAt  int64      `json:"updated_at"`
 }
 
+// CartAddInput describes one customer request to add a menu item to a cart.
+// The store validates the menu item and preserves the single-merchant invariant
+// while it holds the write lock.
+type CartAddInput struct {
+	UserID     string
+	MenuItemID string
+	Quantity   int
+}
+
 // OrderStatus is the lifecycle state of an order.
 type OrderStatus string
 
