@@ -4,8 +4,9 @@ package main
 // first run (empty data file), so the system is usable immediately.
 //
 // Demo accounts (password for all: 123456):
-//   customer / 123456   — a customer
-//   merchant / 123456   — owner of "饿了么·快乐餐厅"
+//
+//	customer / 123456   — a customer
+//	merchant / 123456   — owner of "饿了么·快乐餐厅"
 func seedDemo(store *Store) {
 	if len(store.snapshot().Users) > 0 {
 		return // already seeded

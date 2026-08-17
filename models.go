@@ -53,23 +53,23 @@ type CartItem struct {
 
 // Cart belongs to a customer and is scoped to a single merchant.
 type Cart struct {
-	ID         string    `json:"id"`
-	UserID     string    `json:"user_id"`
-	MerchantID string    `json:"merchant_id"`
+	ID         string     `json:"id"`
+	UserID     string     `json:"user_id"`
+	MerchantID string     `json:"merchant_id"`
 	Items      []CartItem `json:"items"`
-	UpdatedAt  int64     `json:"updated_at"`
+	UpdatedAt  int64      `json:"updated_at"`
 }
 
 // OrderStatus is the lifecycle state of an order.
 type OrderStatus string
 
 const (
-	StatusPending   OrderStatus = "pending"   // placed, awaiting merchant
-	StatusAccepted  OrderStatus = "accepted"  // merchant accepted, will cook
-	StatusPreparing OrderStatus = "preparing" // in the kitchen
+	StatusPending    OrderStatus = "pending"    // placed, awaiting merchant
+	StatusAccepted   OrderStatus = "accepted"   // merchant accepted, will cook
+	StatusPreparing  OrderStatus = "preparing"  // in the kitchen
 	StatusDelivering OrderStatus = "delivering" // out for delivery
-	StatusCompleted OrderStatus = "completed"  // delivered
-	StatusCancelled OrderStatus = "cancelled"  // cancelled
+	StatusCompleted  OrderStatus = "completed"  // delivered
+	StatusCancelled  OrderStatus = "cancelled"  // cancelled
 )
 
 // IsTerminal reports whether the status can no longer change.
@@ -93,19 +93,19 @@ type Review struct {
 
 // Order is the central aggregate: items, price, status history, and review.
 type Order struct {
-	ID         string         `json:"id"`
-	UserID     string         `json:"user_id"`
-	MerchantID string         `json:"merchant_id"`
-	Items      []CartItem     `json:"items"`
-	TotalPrice float64        `json:"total_price"`
-	Address    string         `json:"address"`
-	Phone      string         `json:"phone"`
-	Note       string         `json:"note"`
-	Status     OrderStatus    `json:"status"`
+	ID         string          `json:"id"`
+	UserID     string          `json:"user_id"`
+	MerchantID string          `json:"merchant_id"`
+	Items      []CartItem      `json:"items"`
+	TotalPrice float64         `json:"total_price"`
+	Address    string          `json:"address"`
+	Phone      string          `json:"phone"`
+	Note       string          `json:"note"`
+	Status     OrderStatus     `json:"status"`
 	Timeline   []TimelineEntry `json:"timeline"`
-	Review     *Review        `json:"review,omitempty"`
-	CreatedAt  int64          `json:"created_at"`
-	UpdatedAt  int64          `json:"updated_at"`
+	Review     *Review         `json:"review,omitempty"`
+	CreatedAt  int64           `json:"created_at"`
+	UpdatedAt  int64           `json:"updated_at"`
 }
 
 // DB is the on-disk JSON shape for the whole store.
@@ -132,7 +132,7 @@ var nextStatus = map[OrderStatus]OrderStatus{
 	StatusPending:    StatusAccepted,
 	StatusAccepted:   StatusPreparing,
 	StatusPreparing:  StatusDelivering,
-	StatusDelivering:  StatusCompleted,
+	StatusDelivering: StatusCompleted,
 }
 
 // statusDwellSeconds is how long auto-sim leaves an order in each state before

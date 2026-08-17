@@ -49,8 +49,8 @@ func (a *App) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 	cart, _ := a.store.Cart(u.ID)
 	// Enforce single-merchant cart: a customer can only hold one merchant's items.
 	if cart.ID != "" && cart.MerchantID != item.MerchantID {
-		writeJSONError(w, http.StatusBadRequest, "购物车只能包含同一家商家的商品，请先清空购物车")
-		return
+		// Switching stores starts a fresh cart so the next item can be added.
+		cart = Cart{UserID: u.ID, MerchantID: item.MerchantID}
 	}
 	cart.UserID = u.ID
 	cart.MerchantID = item.MerchantID
