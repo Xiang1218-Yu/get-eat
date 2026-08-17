@@ -48,9 +48,13 @@ func (a *App) handleCartAdd(w http.ResponseWriter, r *http.Request) {
 	}
 	cart, _ := a.store.Cart(u.ID)
 	// Enforce single-merchant cart: a customer can only hold one merchant's items.
+	// Cross-merchant additions must be rejected outright, and the existing cart
+	// left untouched. Silently swapping the cart's contents (as this used to do)
+	// discarded the customer's original selection and let them check out from the
+	// wrong store.
 	if cart.ID != "" && cart.MerchantID != item.MerchantID {
-		// Switching stores starts a fresh cart so the next item can be added.
-		cart = Cart{UserID: u.ID, MerchantID: item.MerchantID}
+		writeJSONError(w, http.StatusBadRequest, "购物车中已有其他商家的菜品，请先清空购物车再选购本店")
+		return
 	}
 	cart.UserID = u.ID
 	cart.MerchantID = item.MerchantID
