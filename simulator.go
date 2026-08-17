@@ -7,7 +7,9 @@ import (
 
 // Simulator auto-advances non-terminal orders through the lifecycle so the
 // delivery flow is visible without manual intervention:
-//   accepted -> preparing -> delivering -> completed
+//
+//	accepted -> preparing -> delivering -> completed
+//
 // "pending" is never auto-advanced: the merchant must explicitly accept.
 type Simulator struct {
 	store *Store
