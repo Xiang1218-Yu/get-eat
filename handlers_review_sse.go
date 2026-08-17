@@ -37,8 +37,8 @@ func (a *App) handleReview(w http.ResponseWriter, r *http.Request) {
 	var updated Order
 	var review Review
 	err := a.store.UpdateOrder(orderID, func(o *Order) {
-		if o.UserID == "" || u.ID == "" {
-			return // malformed order or session
+		if o.UserID != u.ID {
+			return // not this user's order
 		}
 		if o.Status != StatusCompleted {
 			return // cannot review non-completed
